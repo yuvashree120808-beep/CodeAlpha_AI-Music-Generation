@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#edf2ff;background:#0b1020}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#202c52 0,#0b1020 55%)}
+.app{width:min(900px,92%);margin:0 auto;padding:42px 0 28px}
+header{text-align:center;margin-bottom:28px}
+.brand{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border-radius:17px;background:#8b5cf6;color:white;font-size:30px}
+.eyebrow{color:#b9a2ff;font-size:12px;font-weight:800;letter-spacing:2px}
+h1{font-size:clamp(32px,6vw,52px);margin:8px 0}
+.intro{color:#b9c3da;line-height:1.6;margin:0 auto;max-width:580px}
+.panel{background:rgba(20,29,54,.92);border:1px solid #303d61;border-radius:18px;padding:24px;margin:18px 0;box-shadow:0 14px 40px #0002}
+h2{font-size:20px;margin:0 0 18px}
+.field{margin:17px 0}
+label{display:flex;justify-content:space-between;gap:12px;font-weight:650;margin-bottom:9px}
+label span,.count{color:#b9a2ff;font-size:13px}
+select,input[type=range]{width:100%}
+select{background:#0d1530;color:#fff;border:1px solid #465477;border-radius:10px;padding:12px;font:inherit}
+input[type=range]{accent-color:#a78bfa}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+button{border:1px solid #536184;border-radius:10px;background:#202d50;color:#fff;padding:11px 15px;font:inherit;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.18)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:#7c3aed;border-color:#8b5cf6}
+.status{color:#c4b5fd;min-height:22px;margin:16px 0 0;font-size:14px}
+.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.section-heading h2{margin:0}
+.visual{min-height:150px;border-radius:12px;background:#0c142b;border:1px solid #293657;padding:18px;display:flex;align-items:flex-end;gap:5px;overflow-x:auto}
+.visual.empty{align-items:center;justify-content:center;color:#8290ad;font-size:14px}
+.note{flex:1 0 13px;min-width:13px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#c4b5fd,#7c3aed);position:relative;transition:height .2s}
+.note:nth-child(3n){background:linear-gradient(180deg,#67e8f9,#0891b2)}
+.legend{color:#9eabc7;font-size:12px;margin-top:12px}
+.legend span{color:#a78bfa}
+.about p{color:#b9c3da;line-height:1.65}
+footer{text-align:center;color:#7886a5;font-size:12px;padding:18px}
+@media(max-width:560px){.app{padding-top:26px}.panel{padding:18px}.actions button{flex:1 1 42%}}

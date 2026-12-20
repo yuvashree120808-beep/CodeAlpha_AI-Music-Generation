@@ -1,0 +1,4 @@
+music21>=9.1.0
+pretty_midi>=0.2.10
+tensorflow>=2.15.0
+numpy>=1.26.0
