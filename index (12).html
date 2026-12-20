@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Music Generator</title>
+<style>
+:root{--bg:#080f22;--panel:#141f3b;--panel2:#0c1730;--text:#eef2ff;--muted:#a8b4d5;--purple:#a855f7;--purple2:#7c3aed;--border:#26365c}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#1c2b55 0,#080f22 48%);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh;padding:28px 16px}
+main{max-width:900px;margin:0 auto}
+header{text-align:center;margin:10px 0 28px}
+.logo{width:48px;height:48px;margin:0 auto 12px;border-radius:15px;background:linear-gradient(135deg,#9333ea,#6d28d9);display:grid;place-items:center;font-size:25px}
+.eyebrow{font-size:11px;letter-spacing:2px;color:#c4b5fd}
+h1{font-size:clamp(30px,6vw,48px);margin:8px 0}
+.subtitle{color:var(--muted);font-size:14px}
+.panel{background:rgba(20,31,59,.94);border:1px solid var(--border);border-radius:17px;padding:22px;margin:16px 0;box-shadow:0 12px 35px #0002}
+h2{font-size:18px;margin:0 0 18px}
+label{display:block;font-weight:600;font-size:14px;margin:16px 0 8px}
+select{width:100%;padding:12px;background:#0b1530;color:var(--text);border:1px solid #34456f;border-radius:9px;font-size:14px}
+.range-line{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;margin-bottom:7px}
+input[type=range]{width:100%;accent-color:#a78bfa}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:700;font-size:13px;cursor:pointer;color:white;background:#263655}
+button.primary{background:linear-gradient(135deg,#a855f7,#7c3aed)}
+button:disabled{opacity:.42;cursor:not-allowed}
+button:not(:disabled):active{transform:scale(.98)}
+#status{font-size:12px;color:#c4b5fd;margin-top:13px;min-height:16px}
+#melody{min-height:115px;padding:16px;background:#0b1530;border:1px solid #26365c;border-radius:12px;display:flex;align-items:flex-end;gap:5px;overflow-x:auto}
+.note{flex:1;min-width:12px;max-width:35px;background:linear-gradient(180deg,#c4b5fd,#8b5cf6);border-radius:5px 5px 2px 2px;position:relative}
+.note small{position:absolute;top:calc(100% + 5px);left:50%;transform:translateX(-50%);font-size:9px;color:#b8c4e3;white-space:nowrap}
+.legend{color:var(--muted);font-size:11px;margin-top:22px}
+.empty{margin:auto;color:#8290b4;font-size:12px;text-align:center;align-self:center}
+.about{color:var(--muted);font-size:13px;line-height:1.7}
+footer{text-align:center;color:#7e8bab;font-size:11px;padding:16px}
+@media(max-width:520px){body{padding:20px 12px}.panel{padding:17px}.actions button{flex:1}.subtitle{line-height:1.5}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="logo">♫</div>
+  <div class="eyebrow">CREATIVE AI • MUSIC LAB</div>
+  <h1>AI Music Generator</h1>
+  <div class="subtitle">Create an original melody, listen to it, and download it as a MIDI file.</div>
+</header>
+
+<section class="panel">
+  <h2>Create your melody</h2>
+  <label for="style">Music style</label>
+  <select id="style">
+    <option value="classical">Classical</option>
+    <option value="jazz">Jazz</option>
+    <option value="pop">Pop</option>
+    <option value="ambient">Ambient</option>
+    <option value="cinematic">Cinematic</option>
+  </select>
+
+  <label for="length">Melody length</label>
+  <div class="range-line"><span>Number of notes</span><span id="lengthValue">16 notes</span></div>
+  <input id="length" type="range" min="8" max="48" step="1" value="16">
+
+  <label for="tempo">Tempo</label>
+  <div class="range-line"><span>Beats per minute</span><span id="tempoValue">110 BPM</span></div>
+  <input id="tempo" type="range" min="60" max="180" step="1" value="110">
+
+  <div class="actions">
+    <button class="primary" id="generate">Generate melody</button>
+    <button id="play" disabled>▶ Play</button>
+    <button id="stop" disabled>■ Stop</button>
+    <button id="download" disabled>↓ Download MIDI</button>
+  </div>
+  <div id="status" role="status" aria-live="polite">Choose a style and generate your first melody.</div>
+</section>
+
+<section class="panel">
+  <h2>Your melody</h2>
+  <div id="melody"><div class="empty">Your generated notes will appear here.</div></div>
+  <div class="legend">● Each block represents one musical note.</div>
+</section>
+
+<section class="panel">
+  <h2>About this project</h2>
+  <div class="about">
+    This browser-based music generator creates original melodies using musical scales and style-based note patterns. You can listen to your melody and export it as a standard MIDI file.
+    <br><br><strong>Note:</strong> This is a browser-based melody generator. It works without a server or Python installation.
+  </div>
+</section>
+<footer>AI Music Generation • Built with HTML, CSS and JavaScript</footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const styleEl = $("style"), lengthEl = $("length"), tempoEl = $("tempo");
+  const generateBtn = $("generate"), playBtn = $("play"), stopBtn = $("stop"), downloadBtn = $("download");
+  const statusEl = $("status"), melodyEl = $("melody");
+  let notes = [];
+  let audioContext = null;
+  let activeOscillators = [];
+  let playTimer = null;
+  let isPlaying = false;
+
+  const scales = {
+    classical: [0,2,4,5,7,9,11,12],
+    jazz: [0,2,3,4,7,9,10,12],
+    pop: [0,2,4,7,9,12],
+    ambient: [0,2,5,7,9,12],
+    cinematic: [0,2,3,5,7,8,11,12]
+  };
+  const patterns = {
+    classical: [0,2,4,2,1,3,5,3],
+    jazz: [0,3,5,2,6,4,1,5],
+    pop: [0,2,4,2,5,4,2,1],
+    ambient: [0,2,1,4,3,5,4,2],
+    cinematic: [0,3,5,4,2,6,5,1]
+  };
+  const noteNames = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+
+  function setStatus(message) { statusEl.textContent = message; }
+  function stopPlayback() {
+    if (playTimer !== null) { clearTimeout(playTimer); playTimer = null; }
+    activeOscillators.forEach(osc => {
+      try { osc.stop(); } catch (_) {}
+      try { osc.disconnect(); } catch (_) {}
+    });
+    activeOscillators = [];
+    isPlaying = false;
+    playBtn.disabled = notes.length === 0;
+    playBtn.textContent = "▶ Play";
+    stopBtn.disabled = true;
+  }
+
+  function renderNotes() {
+    melodyEl.innerHTML = "";
+    if (!notes.length) {
+      melodyEl.innerHTML = '<div class="empty">Your generated notes will appear here.</div>';
+      return;
+    }
+    const max = Math.max(...notes.map(n => n.midi));
+    const min = Math.min(...notes.map(n => n.midi));
+    notes.forEach((note, index) => {
+      const bar = document.createElement("div");
+      bar.className = "note";
+      bar.style.height = (28 + ((note.midi - min) / Math.max(1, max - min)) * 55) + "px";
+      bar.title = note.name;
+      const small = document.createElement("small");
+      small.textContent = index % 2 === 0 ? note.name : "";
+      bar.appendChild(small);
+      melodyEl.appendChild(bar);
+    });
+  }
+
+  function generateMelody() {
+    stopPlayback();
+    const style = styleEl.value;
+    const count = Number(lengthEl.value);
+    const scale = scales[style];
+    const pattern = patterns[style];
+    const root = style === "jazz" ? 57 : 60;
+    notes = [];
+    let previous = 3;
+    for (let i = 0; i < count; i++) {
+      let degree;
+      if (i === 0) degree = 0;
+      else if (i === count - 1) degree = style === "cinematic" ? 0 : 0;
+      else {
+        const move = pattern[i % pattern.length] + Math.floor(Math.random() * 3) - 1;
+        degree = Math.max(0, Math.min(scale.length - 1, move));
+        if (Math.random() < 0.25) degree = Math.max(0, Math.min(scale.length - 1, previous + (Math.random() < 0.5 ? -1 : 1)));
+      }
+      previous = degree;
+      const octave = (i % 8 === 7 && Math.random() > 0.6) ? 1 : 0;
+      const midi = root + scale[degree] + octave * 12;
+      notes.push({midi, name: noteNames[midi % 12] + (Math.floor(midi / 12) - 1), duration: 1});
+    }
+    renderNotes();
+    playBtn.disabled = false;
+    downloadBtn.disabled = false;
+    setStatus("Melody generated successfully! Press Play to listen.");
+  }
+
+  function midiToFrequency(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+  async function playMelody() {
+    if (!notes.length || isPlaying) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) {
+        setStatus("Audio playback is not supported in this browser.");
+        return;
+      }
+      audioContext = audioContext || new AudioContextClass();
+      if (audioContext.state === "suspended") await audioContext.resume();
+      stopPlayback();
+      isPlaying = true;
+      playBtn.disabled = true;
+      playBtn.textContent = "Playing…";
+      stopBtn.disabled = false;
+      const beatMs = 60000 / Number(tempoEl.value);
+      let index = 0;
+      const playNext = () => {
+        if (!isPlaying) return;
+        if (index >= notes.length) {
+          stopPlayback();
+          setStatus("Playback finished. Generate another melody or download this one.");
+          return;
+        }
+        const now = audioContext.currentTime;
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = styleEl.value === "jazz" ? "triangle" : "sine";
+        osc.frequency.value = midiToFrequency(notes[index].midi);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + beatMs / 1000 * 0.82);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        activeOscillators.push(osc);
+        osc.start(now);
+        osc.stop(now + beatMs / 1000 * 0.9);
+        index++;
+        playTimer = setTimeout(playNext, beatMs);
+      };
+      setStatus("Playing your melody…");
+      playNext();
+    } catch (error) {
+      stopPlayback();
+      setStatus("Could not play audio. Please tap Play again and check your device volume.");
+    }
+  }
+
+  function writeVarLen(value) {
+    let buffer = value & 0x7F;
+    const bytes = [];
+    while ((value >>= 7)) {
+      buffer <<= 8;
+      buffer |= ((value & 0x7F) | 0x80);
+    }
+    while (true) {
+      bytes.push(buffer & 0xFF);
+      if (buffer & 0x80) buffer >>= 8;
+      else break;
+    }
+    return bytes;
+  }
+  function ascii(text) { return Array.from(text).map(ch => ch.charCodeAt(0)); }
+  function makeMidi() {
+    if (!notes.length) return;
+    const tempo = Number(tempoEl.value);
+    const microsecondsPerBeat = Math.round(60000000 / tempo);
+    const track = [];
+    // Set tempo
+    track.push(0x00,0xFF,0x51,0x03,
+      (microsecondsPerBeat >> 16) & 255,
+      (microsecondsPerBeat >> 8) & 255,
+      microsecondsPerBeat & 255);
+    // Acoustic Grand Piano program
+    track.push(0x00,0xC0,0x00);
+    const ticksPerBeat = 480;
+    notes.forEach(note => {
+      track.push(...writeVarLen(0), 0x90, note.midi, 90);
+      track.push(...writeVarLen(ticksPerBeat), 0x80, note.midi, 0);
+    });
+    track.push(0x00,0xFF,0x2F,0x00);
+    const header = [...ascii("MThd"),0,0,0,6,0,0,0,1,(ticksPerBeat >> 8) & 255,ticksPerBeat & 255];
+    const length = track.length;
+    const trackHeader = [...ascii("MTrk"),(length>>>24)&255,(length>>>16)&255,(length>>>8)&255,length&255];
+    const bytes = new Uint8Array([...header,...trackHeader,...track]);
+    const blob = new Blob([bytes], {type:"audio/midi"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ai-generated-melody.mid";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    setStatus("MIDI file downloaded successfully.");
+  }
+
+  lengthEl.addEventListener("input", () => $("lengthValue").textContent = lengthEl.value + " notes");
+  tempoEl.addEventListener("input", () => $("tempoValue").textContent = tempoEl.value + " BPM");
+  generateBtn.addEventListener("click", generateMelody);
+  playBtn.addEventListener("click", playMelody);
+  stopBtn.addEventListener("click", () => {
+    stopPlayback();
+    setStatus("Playback stopped.");
+  });
+  downloadBtn.addEventListener("click", makeMidi);
+  window.addEventListener("pagehide", stopPlayback);
+})();
+</script>
+</body>
+</html>
